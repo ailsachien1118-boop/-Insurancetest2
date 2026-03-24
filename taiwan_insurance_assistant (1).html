@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>壽險精算助理 · 台灣保險風險評估</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=Noto+Sans+TC:wght@300;400;500&family=DM+Serif+Display:ital@0;1&display=swap');
+
+:root {
+  --ink: #1a1410;
+  --paper: #faf8f3;
+  --cream: #f2ede3;
+  --gold: #b8924a;
+  --gold-light: #d4a96a;
+  --gold-pale: rgba(184,146,74,0.12);
+  --rust: #8b3a2a;
+  --sage: #4a6650;
+  --muted: #7a6e62;
+  --border: #ddd5c4;
+  --shadow: rgba(26,20,16,0.10);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Noto Sans TC', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header ── */
+header {
+  background: var(--ink); color: var(--paper);
+  padding: 16px 28px; display: flex; align-items: center; gap: 14px;
+  border-bottom: 3px solid var(--gold);
+  position: sticky; top: 0; z-index: 200;
+}
+.logo-mark {
+  width:40px; height:40px; background:var(--gold); border-radius:6px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'DM Serif Display',serif; font-size:20px; color:var(--ink); flex-shrink:0;
+}
+.header-text h1 { font-family:'Noto Serif TC',serif; font-size:17px; font-weight:700; letter-spacing:.05em; }
+.header-text p  { font-size:10px; color:#999; letter-spacing:.08em; margin-top:2px; }
+.header-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+.header-badge { background:var(--rust); color:white; font-size:10px; padding:4px 10px; border-radius:2px; letter-spacing:.1em; font-weight:500; }
+.restart-btn {
+  background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);
+  color:#ccc; font-size:11px; padding:4px 12px; border-radius:4px;
+  cursor:pointer; font-family:'Noto Sans TC',sans-serif; transition:all .2s;
+}
+.restart-btn:hover { background:rgba(255,255,255,0.2); color:white; }
+
+/* ── Layout ── */
+.main-layout {
+  display: grid; grid-template-columns: 270px 1fr;
+  flex: 1; height: calc(100vh - 71px); overflow: hidden;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  background:var(--cream); border-right:1px solid var(--border);
+  padding:20px 16px; overflow-y:auto; display:flex; flex-direction:column; gap:18px;
+}
+.sidebar-section h3 {
+  font-family:'Noto Serif TC',serif; font-size:11px; font-weight:700;
+  color:var(--gold); letter-spacing:.15em; text-transform:uppercase;
+  margin-bottom:10px; padding-bottom:7px; border-bottom:1px solid var(--border);
+}
+.quick-btn {
+  display:block; width:100%; text-align:left; background:white;
+  border:1px solid var(--border); border-radius:7px; padding:9px 13px;
+  font-family:'Noto Sans TC',sans-serif; font-size:12.5px; color:var(--ink);
+  cursor:pointer; transition:all .18s; margin-bottom:7px; line-height:1.5;
+}
+.quick-btn:hover { border-color:var(--gold); background:#fffdf7; color:var(--gold); }
+.law-ref {
+  background:white; border-left:3px solid var(--gold); border-radius:0 6px 6px 0;
+  padding:9px 11px; font-size:11.5px; color:var(--muted); line-height:1.6; margin-bottom:7px;
+}
+.law-ref strong { color:var(--rust); display:block; font-size:10.5px; margin-bottom:3px; }
+
+.profile-summary { background:var(--ink); color:var(--paper); border-radius:8px; padding:14px; display:none; }
+.profile-summary h4 { font-family:'Noto Serif TC',serif; font-size:12px; color:var(--gold); margin-bottom:10px; letter-spacing:.05em; }
+.profile-row {
+  display:flex; justify-content:space-between;
+  font-size:11px; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.07); color:#ccc5ba;
+}
+.profile-row span:last-child { color:var(--gold-light); font-weight:500; text-align:right; max-width:55%; }
+
+/* ── Chat area ── */
+.chat-area { display:flex; flex-direction:column; height:100%; overflow:hidden; }
+.messages { flex:1; overflow-y:auto; padding:24px 28px; display:flex; flex-direction:column; gap:18px; }
+
+/* ── Messages ── */
+.msg { display:flex; gap:12px; animation:fadeUp .32s ease forwards; opacity:0; }
+.msg.user { flex-direction:row-reverse; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+.avatar {
+  width:34px; height:34px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:14px; flex-shrink:0; margin-top:2px;
+}
+.msg.assistant .avatar { background:var(--ink); color:var(--gold); font-family:'DM Serif Display',serif; }
+.msg.user .avatar { background:var(--sage); color:white; }
+
+.bubble { max-width:74%; padding:13px 17px; border-radius:12px; font-size:13.5px; line-height:1.75; }
+.msg.assistant .bubble { background:white; border:1px solid var(--border); border-top-left-radius:4px; box-shadow:0 2px 10px var(--shadow); }
+.msg.user .bubble { background:var(--ink); color:var(--paper); border-top-right-radius:4px; }
+
+.bubble h3 { font-family:'Noto Serif TC',serif; font-size:14px; font-weight:700; color:var(--gold); margin:12px 0 7px; }
+.bubble h3:first-child { margin-top:0; }
+.bubble p { margin-bottom:9px; } .bubble p:last-child { margin-bottom:0; }
+.bubble ul { padding-left:18px; margin-bottom:9px; } .bubble li { margin-bottom:4px; }
+.bubble strong { color:var(--rust); font-weight:600; }
+.bubble table { width:100%; border-collapse:collapse; font-size:12.5px; margin:12px 0; }
+.bubble th { background:var(--ink); color:var(--gold); padding:8px 10px; text-align:left; font-family:'Noto Serif TC',serif; font-weight:600; font-size:11.5px; }
+.bubble td { padding:7px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+.bubble tr:nth-child(even) td { background:#faf8f3; }
+.bubble .warning-box {
+  background:#fff8f0; border:1px solid #e8c88a; border-left:3px solid var(--gold);
+  border-radius:0 6px 6px 0; padding:9px 13px; font-size:11.5px; color:var(--muted); margin-top:13px; line-height:1.6;
+}
+
+.typing-indicator { display:flex; gap:5px; align-items:center; padding:14px 17px; }
+.typing-indicator span { width:7px; height:7px; background:var(--gold); border-radius:50%; animation:bounce 1.2s infinite; }
+.typing-indicator span:nth-child(2){animation-delay:.2s} .typing-indicator span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-6px);opacity:1}}
+
+/* ── Input ── */
+.input-area { border-top:1px solid var(--border); background:white; padding:14px 22px; }
+.input-row { display:flex; gap:9px; align-items:flex-end; }
+textarea {
+  flex:1; padding:11px 15px; border:1.5px solid var(--border); border-radius:8px;
+  font-family:'Noto Sans TC',sans-serif; font-size:13.5px; color:var(--ink);
+  background:var(--paper); resize:none; min-height:46px; max-height:120px; outline:none; line-height:1.5; transition:border-color .2s;
+}
+textarea:focus { border-color:var(--gold); }
+textarea::placeholder { color:#b0a898; }
+.send-btn {
+  width:46px; height:46px; background:var(--ink); color:var(--gold);
+  border:none; border-radius:8px; cursor:pointer; font-size:17px;
+  display:flex; align-items:center; justify-content:center; transition:all .2s; flex-shrink:0;
+}
+.send-btn:hover { background:var(--gold); color:var(--ink); }
+.send-btn:disabled { opacity:.4; cursor:not-allowed; }
+.input-hint { font-size:10.5px; color:var(--muted); margin-top:7px; text-align:center; }
+
+/* ══ INTAKE FORM ══ */
+.intake-overlay {
+  position:fixed; inset:0; background:rgba(26,20,16,0.6);
+  z-index:300; display:flex; align-items:center; justify-content:center;
+  backdrop-filter:blur(4px); animation:overlayIn .25s ease forwards;
+}
+@keyframes overlayIn{from{opacity:0}to{opacity:1}}
+
+.intake-panel {
+  background:var(--paper); border-radius:16px;
+  width:min(660px,94vw); max-height:90vh; overflow-y:auto;
+  box-shadow:0 24px 64px rgba(26,20,16,0.35);
+  animation:panelIn .3s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes panelIn{from{opacity:0;transform:scale(.93) translateY(16px)}to{opacity:1;transform:scale(1) translateY(0)}}
+
+.intake-header {
+  background:linear-gradient(135deg,var(--ink) 0%,#2a2018 100%);
+  padding:26px 30px 20px; border-radius:16px 16px 0 0;
+}
+.intake-header h2 { font-family:'DM Serif Display',serif; font-size:22px; color:var(--gold); margin-bottom:6px; }
+.intake-header p { font-size:12px; color:#bbb3a8; line-height:1.6; }
+
+.step-progress { display:flex; align-items:center; gap:6px; margin-top:16px; }
+.step-pip { height:4px; flex:1; border-radius:2px; background:rgba(255,255,255,0.15); transition:background .35s; }
+.step-pip.active { background:var(--gold); }
+.step-pip.done   { background:rgba(184,146,74,0.5); }
+
+.intake-body { padding:26px 30px; }
+.intake-step { display:none; }
+.intake-step.show { display:block; animation:fadeUp .28s ease forwards; opacity:0; }
+
+.step-q {
+  font-family:'Noto Serif TC',serif; font-size:15px; font-weight:700;
+  color:var(--ink); margin-bottom:16px; display:flex; align-items:center; gap:10px;
+}
+.step-q .qnum {
+  background:var(--gold); color:var(--ink); width:26px; height:26px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex-shrink:0;
+}
+.step-sub {
+  font-family:'Noto Serif TC',serif; font-size:13px; font-weight:600;
+  color:var(--muted); margin:18px 0 12px; display:flex; align-items:center; gap:8px;
+}
+.step-sub::before { content:''; flex:none; width:3px; height:14px; background:var(--gold-light); border-radius:2px; }
+
+/* Option grid */
+.opt-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; margin-bottom:6px; }
+.opt-grid.wide { grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); }
+.opt-card {
+  border:2px solid var(--border); border-radius:10px;
+  padding:14px 8px 12px; text-align:center;
+  cursor:pointer; transition:all .18s; background:white; user-select:none;
+}
+.opt-card:hover { border-color:var(--gold-light); background:#fffdf8; transform:translateY(-1px); }
+.opt-card.sel { border-color:var(--gold); background:var(--gold-pale); box-shadow:0 0 0 3px rgba(184,146,74,0.2); }
+.opt-card .oi { font-size:24px; display:block; margin-bottom:7px; }
+.opt-card .ol { font-size:12.5px; font-weight:500; color:var(--ink); display:block; line-height:1.35; }
+.opt-card .os { font-size:10.5px; color:var(--muted); display:block; margin-top:3px; }
+
+/* Chip groups */
+.chip-row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
+.chip-o {
+  border:1.5px solid var(--border); border-radius:20px;
+  padding:7px 16px; font-size:12.5px; cursor:pointer;
+  background:white; color:var(--ink); transition:all .18s; user-select:none;
+}
+.chip-o:hover { border-color:var(--gold-light); color:var(--gold); }
+.chip-o.sel { border-color:var(--gold); background:var(--gold-pale); color:var(--gold); font-weight:600; }
+
+/* Slider */
+.slider-wrap { margin-bottom:6px; }
+.sl-row { display:flex; align-items:center; gap:14px; }
+.sl-row input[type=range] { flex:1; accent-color:var(--gold); height:6px; cursor:pointer; }
+.sl-val { background:var(--ink); color:var(--gold); padding:5px 12px; border-radius:6px; font-size:13px; font-weight:600; min-width:80px; text-align:center; white-space:nowrap; }
+.sl-labels { display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-top:5px; }
+
+/* Footer */
+.intake-footer {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:16px 30px 24px; border-top:1px solid var(--border);
+}
+.btn-back {
+  background:none; border:1.5px solid var(--border); color:var(--muted);
+  padding:9px 20px; border-radius:7px; cursor:pointer;
+  font-size:13px; font-family:'Noto Sans TC',sans-serif; transition:all .2s;
+}
+.btn-back:hover { border-color:var(--muted); color:var(--ink); }
+.btn-next {
+  background:var(--ink); color:var(--gold);
+  padding:10px 28px; border-radius:7px; border:none; cursor:pointer;
+  font-size:13.5px; font-weight:600; font-family:'Noto Serif TC',serif; letter-spacing:.05em; transition:all .2s;
+}
+.btn-next:hover { background:#2e2518; }
+.btn-next.submit { background:var(--gold); color:var(--ink); }
+.btn-next.submit:hover { background:var(--gold-light); }
+.skip-lnk { font-size:11.5px; color:var(--muted); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.skip-lnk:hover { color:var(--ink); }
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+@media(max-width:768px){
+  .main-layout{grid-template-columns:1fr} .sidebar{display:none}
+  .messages{padding:14px} .bubble{max-width:90%}
+  .intake-body{padding:18px} .intake-footer{padding:14px 18px 18px} .intake-header{padding:20px 18px 16px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">壽</div>
+  <div class="header-text">
+    <h1>台灣壽險精算助理</h1>
+    <p>TAIWAN LIFE INSURANCE RISK ASSESSMENT · AI POWERED</p>
+  </div>
+  <div class="header-right">
+    <button class="restart-btn" onclick="openIntake()">🔄 重新填寫問卷</button>
+    <div class="header-badge">依據保險法規</div>
+  </div>
+</header>
+
+<div class="main-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <h3>我的風險檔案</h3>
+      <div class="profile-summary" id="profileSummary">
+        <h4>📋 個人資料摘要</h4>
+        <div id="profileRows"></div>
+      </div>
+      <div id="profileEmpty" style="font-size:12px;color:var(--muted);line-height:1.7;">
+        尚未填寫個人資料。<br>點選上方「重新填寫問卷」或等待問卷出現，以獲得個人化建議。
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>常見問題</h3>
+      <button class="quick-btn" onclick="quickAsk('什麼是雙十原則？如何用它評估我的保障缺口？')">📊 雙十原則說明</button>
+      <button class="quick-btn" onclick="quickAsk('定期壽險和終身壽險有什麼差別？各適合哪種人？')">⚖️ 定期 vs 終身壽險</button>
+      <button class="quick-btn" onclick="quickAsk('有房貸的人需要哪些壽險保障？')">🏠 房貸保障規劃</button>
+      <button class="quick-btn" onclick="quickAsk('小額終老保險的規定與適用對象是什麼？')">👴 小額終老保險</button>
+      <button class="quick-btn" onclick="quickAsk('保險法第107條對未成年人投保有什麼限制？')">⚖️ 未成年投保規定</button>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>相關法規</h3>
+      <div class="law-ref"><strong>保險法 第 107 條</strong>15歲以下未成年人之身故保險金，僅返還所繳保費加計利息。</div>
+      <div class="law-ref"><strong>保險法 第 112 條</strong>受益人指定須以書面通知保險人，並符合被保險人利益原則。</div>
+      <div class="law-ref"><strong>雙十原則</strong>保費 ≤ 年收入 10%；保額 ≥ 年收入 10 倍。</div>
+    </div>
+  </aside>
+
+  <!-- Chat -->
+  <div class="chat-area">
+    <div class="messages" id="messages">
+      <div class="msg assistant">
+        <div class="avatar">精</div>
+        <div class="bubble">
+          <p>👋 您好！我是台灣壽險精算助理。</p>
+          <p>稍後將出現<strong>個人風險問卷</strong>，填寫後即可獲得量身規劃的保障建議。您也可以隨時在下方直接提問。</p>
+        </div>
+      </div>
+    </div>
+    <div class="input-area">
+      <div class="input-row">
+        <textarea id="userInput" placeholder="輸入問題，例如：我40歲有兩個小孩，需要多少壽險保額？" rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+      </div>
+      <div class="input-hint">Enter 送出 · Shift+Enter 換行 · 本服務僅供參考，不構成投保建議</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ INTAKE OVERLAY ══ -->
+<div class="intake-overlay" id="intakeOverlay">
+  <div class="intake-panel">
+
+    <div class="intake-header">
+      <h2>個人風險評估問卷</h2>
+      <p>點選框框填寫基本資訊，約 30 秒完成，精算助理將據此提供個人化保障規劃。</p>
+      <div class="step-progress" id="stepPips"></div>
+    </div>
+
+    <div class="intake-body">
+
+      <!-- ── Step 0: 年齡 ── -->
+      <div class="intake-step show" data-step="0">
+        <div class="step-q"><span class="qnum">1</span>您的年齡區間？</div>
+        <div class="opt-grid">
+          <div class="opt-card" data-g="age" data-v="20-29歲" onclick="pickCard(this)">
+            <span class="oi">🌱</span><span class="ol">20–29 歲</span><span class="os">社會新鮮人</span>
+          </div>
+          <div class="opt-card" data-g="age" data-v="30-39歲" onclick="pickCard(this)">
+            <span class="oi">💼</span><span class="ol">30–39 歲</span><span class="os">事業成長期</span>
+          </div>
+          <div class="opt-card" data-g="age" data-v="40-49歲" onclick="pickCard(this)">
+            <span class="oi">🏡</span><span class="ol">40–49 歲</span><span class="os">家庭責任期</span>
+          </div>
+          <div class="opt-card" data-g="age" data-v="50-59歲" onclick="pickCard(this)">
+            <span class="oi">🎯</span><span class="ol">50–59 歲</span><span class="os">退休準備期</span>
+          </div>
+          <div class="opt-card" data-g="age" data-v="60歲以上" onclick="pickCard(this)">
+            <span class="oi">🌸</span><span class="ol">60 歲以上</span><span class="os">退休後規劃</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Step 1: 年收入 ── -->
+      <div class="intake-step" data-step="1">
+        <div class="step-q"><span class="qnum">2</span>年收入（稅前）約多少？</div>
+        <div class="opt-grid">
+          <div class="opt-card" data-g="income" data-v="50萬以下" onclick="pickCard(this)">
+            <span class="oi">💵</span><span class="ol">50 萬以下</span>
+          </div>
+          <div class="opt-card" data-g="income" data-v="50-80萬" onclick="pickCard(this)">
+            <span class="oi">💵</span><span class="ol">50–80 萬</span>
+          </div>
+          <div class="opt-card" data-g="income" data-v="80-120萬" onclick="pickCard(this)">
+            <span class="oi">💵</span><span class="ol">80–120 萬</span>
+          </div>
+          <div class="opt-card" data-g="income" data-v="120-200萬" onclick="pickCard(this)">
+            <span class="oi">💵</span><span class="ol">120–200 萬</span>
+          </div>
+          <div class="opt-card" data-g="income" data-v="200萬以上" onclick="pickCard(this)">
+            <span class="oi">💵</span><span class="ol">200 萬以上</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Step 2: 家庭 ── -->
+      <div class="intake-step" data-step="2">
+        <div class="step-q"><span class="qnum">3</span>您的家庭狀況？</div>
+        <div class="opt-grid wide">
+          <div class="opt-card" data-g="family" data-v="單身無子女" onclick="pickCard(this)">
+            <span class="oi">🙋</span><span class="ol">單身</span><span class="os">無子女</span>
+          </div>
+          <div class="opt-card" data-g="family" data-v="已婚無子女" onclick="pickCard(this)">
+            <span class="oi">💑</span><span class="ol">已婚</span><span class="os">無子女</span>
+          </div>
+          <div class="opt-card" data-g="family" data-v="已婚，子女未成年" onclick="pickCard(this)">
+            <span class="oi">👨‍👩‍👧</span><span class="ol">已婚</span><span class="os">子女未成年</span>
+          </div>
+          <div class="opt-card" data-g="family" data-v="已婚，子女已成年" onclick="pickCard(this)">
+            <span class="oi">👨‍👩‍👦‍👦</span><span class="ol">已婚</span><span class="os">子女已成年</span>
+          </div>
+          <div class="opt-card" data-g="family" data-v="單親家庭" onclick="pickCard(this)">
+            <span class="oi">👩‍👧</span><span class="ol">單親家庭</span><span class="os">獨力撫養</span>
+          </div>
+        </div>
+        <div class="step-sub">是否需要奉養父母？</div>
+        <div class="chip-row">
+          <div class="chip-o" data-g="parents" data-v="不需奉養" onclick="pickChip(this)">不需奉養</div>
+          <div class="chip-o" data-g="parents" data-v="需部分奉養" onclick="pickChip(this)">需部分奉養</div>
+          <div class="chip-o" data-g="parents" data-v="主要奉養者" onclick="pickChip(this)">主要奉養者</div>
+        </div>
+      </div>
+
+      <!-- ── Step 3: 負債 ── -->
+      <div class="intake-step" data-step="3">
+        <div class="step-q"><span class="qnum">4</span>目前有哪些負債？（可複選）</div>
+        <div class="chip-row">
+          <div class="chip-o multi" data-g="debt" data-v="無負債" onclick="pickMulti(this)">✓ 無負債</div>
+          <div class="chip-o multi" data-g="debt" data-v="房貸" onclick="pickMulti(this)">🏠 房貸</div>
+          <div class="chip-o multi" data-g="debt" data-v="車貸" onclick="pickMulti(this)">🚗 車貸</div>
+          <div class="chip-o multi" data-g="debt" data-v="信用貸款" onclick="pickMulti(this)">💳 信用貸款</div>
+          <div class="chip-o multi" data-g="debt" data-v="學貸" onclick="pickMulti(this)">🎓 學貸</div>
+          <div class="chip-o multi" data-g="debt" data-v="其他負債" onclick="pickMulti(this)">📋 其他</div>
+        </div>
+        <div class="step-sub">總負債金額約（萬元）</div>
+        <div class="slider-wrap">
+          <div class="sl-row">
+            <input type="range" id="debtSlider" min="0" max="3000" step="50" value="0"
+              oninput="document.getElementById('debtVal').textContent=this.value=='0'?'無負債':this.value+'萬'">
+            <div class="sl-val" id="debtVal">無負債</div>
+          </div>
+          <div class="sl-labels"><span>0</span><span>750萬</span><span>1,500萬</span><span>3,000萬+</span></div>
+        </div>
+      </div>
+
+      <!-- ── Step 4: 現有保障 & 目標 ── -->
+      <div class="intake-step" data-step="4">
+        <div class="step-q"><span class="qnum">5</span>目前已有哪些壽險保障？（可複選）</div>
+        <div class="chip-row">
+          <div class="chip-o multi" data-g="existing" data-v="無任何壽險" onclick="pickMulti(this)">無任何壽險</div>
+          <div class="chip-o multi" data-g="existing" data-v="公司團保" onclick="pickMulti(this)">公司團保</div>
+          <div class="chip-o multi" data-g="existing" data-v="定期壽險" onclick="pickMulti(this)">定期壽險</div>
+          <div class="chip-o multi" data-g="existing" data-v="終身壽險" onclick="pickMulti(this)">終身壽險</div>
+          <div class="chip-o multi" data-g="existing" data-v="投資型保險" onclick="pickMulti(this)">投資型保險</div>
+        </div>
+        <div class="step-sub">此次規劃的主要目標？（可複選）</div>
+        <div class="chip-row">
+          <div class="chip-o multi" data-g="goal" data-v="家庭保障（身故給付）" onclick="pickMulti(this)">👨‍👩‍👧 家庭保障</div>
+          <div class="chip-o multi" data-g="goal" data-v="清償負債" onclick="pickMulti(this)">💳 清償負債</div>
+          <div class="chip-o multi" data-g="goal" data-v="退休規劃" onclick="pickMulti(this)">🌸 退休規劃</div>
+          <div class="chip-o multi" data-g="goal" data-v="子女教育金" onclick="pickMulti(this)">🎓 教育金</div>
+          <div class="chip-o multi" data-g="goal" data-v="資產傳承" onclick="pickMulti(this)">🏛 資產傳承</div>
+          <div class="chip-o multi" data-g="goal" data-v="節稅規劃" onclick="pickMulti(this)">📊 節稅規劃</div>
+        </div>
+      </div>
+
+    </div><!-- /intake-body -->
+
+    <div class="intake-footer">
+      <button class="btn-back" id="backBtn" onclick="prevStep()" style="visibility:hidden">← 上一步</button>
+      <span class="skip-lnk" onclick="skipIntake()">略過，直接對話</span>
+      <button class="btn-next" id="nextBtn" onclick="nextStep()">下一步 →</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const TOTAL = 5;
+let cur = 0;
+const profile = {};
+let history = [];
+let loading = false;
+
+const SYSTEM = `你是一位專業的台灣壽險精算與法規助理。你的目標是根據台灣《保險法》與《保險業招攬及核保理賠辦法》，引導使用者評估自身風險缺口，並推薦合適的壽險產品組合。
+
+核心準則：
+1. 法規嚴謹性：所有回答必須符合台灣保險法規（如：第107條未成年人身故給付限制、第112條受益人指定原則）。
+2. 中立客觀：不偏袒特定保險公司，以「需求導向」而非「產品導向」進行分析。
+3. 專業語氣：語氣溫和、專業且具同理心。
+4. 警語提示：在所有方案建議末尾，必須加上：「本建議僅供參考，實際投保條件與理賠限制請以保險公司簽發之保單條款為準。」
+
+技能與邏輯：
+- 需求分析：使用「雙十原則」（保費不超過年收入10%，保額為年收入10倍）作為基準，並結合實際負債（房貸、信貸）與家庭責任（子女教育金、父母奉養）。
+- 產品歸類：能區分定期壽險、終身壽險、小額終老保險及投資型保險的差異與適用對象。
+- 結構化輸出：若涉及產品推薦，請使用 Markdown 表格呈現。
+- 回答請用繁體中文，格式清晰，善用標題與條列。`;
+
+// ─ Init pips ─
+(()=>{
+  const c=document.getElementById('stepPips');
+  for(let i=0;i<TOTAL;i++){
+    const d=document.createElement('div');
+    d.className='step-pip'+(i===0?' active':'');
+    d.id='pip'+i; c.appendChild(d);
+  }
+})();
+
+function updatePips(){
+  for(let i=0;i<TOTAL;i++){
+    document.getElementById('pip'+i).className='step-pip'+(i<cur?' done':i===cur?' active':'');
+  }
+}
+
+// ─ Selection helpers ─
+function pickCard(el){
+  const g=el.dataset.g;
+  document.querySelectorAll(`.opt-card[data-g="${g}"]`).forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  profile[g]=el.dataset.v;
+}
+
+function pickChip(el){
+  const g=el.dataset.g;
+  document.querySelectorAll(`.chip-o[data-g="${g}"]:not(.multi)`).forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  profile[g]=el.dataset.v;
+}
+
+function pickMulti(el){
+  const g=el.dataset.g, v=el.dataset.v;
+  if(v==='無負債'||v==='無任何壽險'){
+    document.querySelectorAll(`.chip-o.multi[data-g="${g}"]`).forEach(c=>c.classList.remove('sel'));
+    el.classList.add('sel');
+    profile[g]=[v]; return;
+  }
+  document.querySelectorAll(`.chip-o.multi[data-g="${g}"]`).forEach(c=>{ if(c.dataset.v.startsWith('無')) c.classList.remove('sel'); });
+  el.classList.toggle('sel');
+  profile[g]=[...document.querySelectorAll(`.chip-o.multi[data-g="${g}"].sel`)].map(c=>c.dataset.v);
+}
+
+// ─ Navigation ─
+function showStep(n){
+  document.querySelectorAll('.intake-step').forEach(s=>s.classList.remove('show'));
+  const t=document.querySelector(`.intake-step[data-step="${n}"]`);
+  if(t){ t.classList.add('show'); void t.offsetWidth; }
+  document.getElementById('backBtn').style.visibility=n===0?'hidden':'visible';
+  const nb=document.getElementById('nextBtn');
+  if(n===TOTAL-1){ nb.textContent='✓ 開始分析'; nb.className='btn-next submit'; }
+  else { nb.textContent='下一步 →'; nb.className='btn-next'; }
+  updatePips();
+}
+
+function nextStep(){ if(cur<TOTAL-1){ cur++; showStep(cur); } else submitIntake(); }
+function prevStep(){ if(cur>0){ cur--; showStep(cur); } }
+
+function openIntake(){
+  cur=0; showStep(0);
+  document.getElementById('intakeOverlay').style.display='flex';
+}
+function skipIntake(){
+  document.getElementById('intakeOverlay').style.display='none';
+}
+
+function submitIntake(){
+  const ds=document.getElementById('debtSlider');
+  if(ds.value!=='0') profile.debtAmt=ds.value+'萬';
+  document.getElementById('intakeOverlay').style.display='none';
+  renderProfileSidebar();
+  buildAndSendProfile();
+}
+
+// ─ Sidebar profile ─
+function renderProfileSidebar(){
+  const labels={age:'年齡',income:'年收入',family:'家庭狀況',parents:'奉養父母',debt:'負債類型',debtAmt:'負債金額',existing:'現有保障',goal:'規劃目標'};
+  const rows=document.getElementById('profileRows');
+  rows.innerHTML='';
+  Object.entries(labels).forEach(([k,l])=>{
+    if(!profile[k]) return;
+    const v=Array.isArray(profile[k])?profile[k].join('、'):profile[k];
+    const r=document.createElement('div'); r.className='profile-row';
+    r.innerHTML=`<span>${l}</span><span>${v}</span>`;
+    rows.appendChild(r);
+  });
+  document.getElementById('profileSummary').style.display='block';
+  document.getElementById('profileEmpty').style.display='none';
+}
+
+// ─ Build summary & call AI ─
+function buildAndSendProfile(){
+  const parts=[];
+  if(profile.age)      parts.push(`年齡：${profile.age}`);
+  if(profile.income)   parts.push(`年收入（稅前）：${profile.income}`);
+  if(profile.family)   parts.push(`家庭狀況：${profile.family}`);
+  if(profile.parents)  parts.push(`奉養父母：${profile.parents}`);
+  if(profile.debt)     parts.push(`負債類型：${[].concat(profile.debt).join('、')}`);
+  if(profile.debtAmt)  parts.push(`總負債約：${profile.debtAmt}`);
+  if(profile.existing) parts.push(`現有保障：${[].concat(profile.existing).join('、')}`);
+  if(profile.goal)     parts.push(`規劃目標：${[].concat(profile.goal).join('、')}`);
+
+  const msg=`以下是我的個人情況，請根據雙十原則與台灣保險法規，為我分析保障缺口並推薦合適的壽險產品組合：\n\n${parts.join('\n')}`;
+  sendText(msg);
+}
+
+// ─ Chat ─
+function autoResize(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
+function handleKey(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendMessage(); } }
+function quickAsk(t){ document.getElementById('userInput').value=t; sendMessage(); }
+
+function addMsg(role,content){
+  const msgs=document.getElementById('messages');
+  const d=document.createElement('div'); d.className=`msg ${role}`;
+  const av=document.createElement('div'); av.className='avatar'; av.textContent=role==='assistant'?'精':'您';
+  const bub=document.createElement('div'); bub.className='bubble';
+  bub.innerHTML=role==='assistant'?renderMd(content):esc(content);
+  d.appendChild(av); d.appendChild(bub); msgs.appendChild(d);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function addTyping(){
+  const msgs=document.getElementById('messages');
+  const d=document.createElement('div'); d.className='msg assistant'; d.id='typing';
+  const av=document.createElement('div'); av.className='avatar'; av.textContent='精';
+  const bub=document.createElement('div'); bub.className='bubble';
+  bub.innerHTML='<div class="typing-indicator"><span></span><span></span><span></span></div>';
+  d.appendChild(av); d.appendChild(bub); msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+}
+function rmTyping(){ const e=document.getElementById('typing'); if(e)e.remove(); }
+
+function renderMd(t){
+  t=t.replace(/\|(.+)\|\n\|[-| :]+\|\n((?:\|.+\|\n?)+)/g,(_,h,rows)=>{
+    const hs=h.split('|').filter(s=>s.trim()).map(s=>`<th>${s.trim()}</th>`).join('');
+    const rs=rows.trim().split('\n').map(r=>{
+      const cs=r.split('|').filter(s=>s.trim()).map(s=>`<td>${s.trim()}</td>`).join('');
+      return `<tr>${cs}</tr>`;
+    }).join('');
+    return `<table><thead><tr>${hs}</tr></thead><tbody>${rs}</tbody></table>`;
+  });
+  t=t.replace(/本建議僅供參考[^。]*。/g,m=>`<div class="warning-box">⚠️ ${m}</div>`);
+  t=t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  t=t.replace(/^#{2,3} (.+)$/gm,'<h3>$1</h3>');
+  t=t.replace(/^[-•] (.+)$/gm,'<li>$1</li>');
+  t=t.replace(/(<li>.*<\/li>\n?)+/g,m=>`<ul>${m}</ul>`);
+  t=t.replace(/^\d+\. (.+)$/gm,'<li>$1</li>');
+  t=t.split('\n\n').map(p=>{ p=p.trim(); if(!p)return ''; if(p.startsWith('<'))return p; return `<p>${p.replace(/\n/g,'<br>')}</p>`; }).join('');
+  return t;
+}
+
+async function sendMessage(){
+  const inp=document.getElementById('userInput');
+  const txt=inp.value.trim();
+  if(!txt||loading) return;
+  inp.value=''; inp.style.height='auto';
+  await sendText(txt);
+}
+
+async function sendText(txt){
+  if(!txt||loading) return;
+  loading=true;
+  document.getElementById('sendBtn').disabled=true;
+  addMsg('user',txt);
+  history.push({role:'user',content:txt});
+  addTyping();
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1024,system:SYSTEM,messages:history})
+    });
+    const data=await res.json();
+    rmTyping();
+    const reply=data.content?.map(b=>b.text||'').join('')||'抱歉，暫時無法回應，請稍後再試。';
+    history.push({role:'assistant',content:reply});
+    addMsg('assistant',reply);
+  }catch(err){
+    rmTyping();
+    addMsg('assistant','⚠️ 連線發生問題，請確認網路後再試一次。');
+    console.error(err);
+  }
+  loading=false;
+  document.getElementById('sendBtn').disabled=false;
+}
+
+// init
+window.addEventListener('DOMContentLoaded',()=>showStep(0));
+</script>
+</body>
+</html>
